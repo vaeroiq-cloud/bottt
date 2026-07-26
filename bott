@@ -1,0 +1,70 @@
+/**
+ * بوت خامل (AFK Bot) لسيرفر ماينكرافت
+ * يقوم بالاتصال بالسيرفر والبقاء متصلاً، مع حركات بسيطة كل فترة لتفادي الطرد بسبب الخمول (AFK kick)
+ *
+ * طريقة الاستخدام:
+ * 1) عدّل القيم في كائن config أدناه (عنوان السيرفر، البورت، اسم المستخدم، الإصدار)
+ * 2) نفّذ: npm install
+ * 3) نفّذ: node index.js
+ */
+
+const mineflayer = require('mineflayer')
+
+const config = {
+  host: 'vaero10.aternos.me', // عنوان سيرفرك
+  port: 35657,                 // بورت سيرفرك
+  username: 'AFK_Bot',        // اسم البوت (لسيرفرات Offline/Cracked)
+  version: false,              // اتركها false ليكتشف الإصدار تلقائياً، أو حدد رقم الإصدار مثل '1.20.1'
+
+  // إذا كان السيرفر Premium (يتطلب حساب مايكروسوفت حقيقي) فعّل السطرين التاليين واملأهما:
+  // auth: 'microsoft',
+  // username: 'your-email@example.com',
+}
+
+function createBot() {
+  const bot = mineflayer.createBot(config)
+
+  bot.on('spawn', () => {
+    console.log('[+] تم الاتصال بالسيرفر بنجاح.')
+    startAntiAfk(bot)
+  })
+
+  bot.on('kicked', (reason) => {
+    console.log('[!] تم طرد البوت:', reason)
+  })
+
+  bot.on('error', (err) => {
+    console.log('[!] خطأ:', err.message)
+  })
+
+  bot.on('end', () => {
+    console.log('[!] انقطع الاتصال، إعادة المحاولة خلال 5 ثوانٍ...')
+    setTimeout(createBot, 5000)
+  })
+
+  return bot
+}
+
+// مشي مستمر مع قفزة دورية كل 30 ثانية
+function startAntiAfk(bot) {
+  // يبدأ المشي للأمام بشكل مستمر
+  bot.setControlState('forward', true)
+
+  // كل فترة عشوائية بسيطة يغيّر الاتجاه قليلاً لتفادي الاصطدام والبقاء عالقاً بحائط
+  setInterval(() => {
+    const yaw = Math.random() * Math.PI * 2
+    bot.look(yaw, 0, true)
+  }, 8000) // كل 8 ثواني تغيير بسيط بالاتجاه
+
+  // قفزة كل 30 ثانية
+  setInterval(() => {
+    try {
+      bot.setControlState('jump', true)
+      setTimeout(() => bot.setControlState('jump', false), 500)
+    } catch (e) {
+      // تجاهل أي خطأ بسيط أثناء الحركة
+    }
+  }, 30000)
+}
+
+createBot()
